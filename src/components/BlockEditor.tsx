@@ -72,8 +72,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({ blocks, onChange }) =>
               
               <div className="block-params">
                 {def.paramSchema.map(param => (
-                  <div key={param.key} className="param-field">
-                    <label>{param.label}:</label>
+                  <div key={param.key} className="param-field" style={param.type === 'text' ? {display: 'block'} : {}}>
+                    <label style={param.type === 'text' ? {display: 'block', marginBottom: '5px'} : {}}>{param.label}:</label>
                     {param.type === 'complex' ? (
                       <div className="complex-input">
                         <input
@@ -104,6 +104,18 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({ blocks, onChange }) =>
                           }}
                         />
                       </div>
+                    ) : param.type === 'text' ? (
+                      <textarea
+                        value={block.params[param.key] as string}
+                        onChange={(e) => {
+                          updateBlock(index, {
+                            ...block.params,
+                            [param.key]: e.target.value
+                          });
+                        }}
+                        style={{width: '100%', minHeight: '60px', fontFamily: 'monospace', fontSize: '0.9rem'}}
+                        placeholder="return z.square().add(z0);"
+                      />
                     ) : (
                       <input
                         type="number"

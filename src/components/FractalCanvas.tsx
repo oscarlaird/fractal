@@ -22,6 +22,9 @@ export const FractalCanvas: React.FC<FractalCanvasProps> = ({ blocks, width, hei
     // Optimization: Pre-bind the functions and params
     const chain = blocks.map(b => {
       const def = BLOCKS[b.type];
+      if (def.prepare) {
+          return { apply: def.prepare(b.params), params: b.params };
+      }
       return { apply: def.apply, params: b.params };
     });
 

@@ -87,6 +87,9 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
     // Pre-bind for speed
     const chain = blocks.map(b => {
       const def = BLOCKS[b.type];
+      if (def.prepare) {
+          return { apply: def.prepare(b.params), params: b.params };
+      }
       return { apply: def.apply, params: b.params };
     });
 
@@ -96,6 +99,9 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
         const x0 = (px - offsetX) / scale;
         
         let z = new Complex(x0, y0);
+        // We need the initial z (z0) for blocks like "add_c" (Mandelbrot)
+        const initialZ = z; 
+        
         let escaped = false;
 
         // Using fewer iterations for background "preview" can be faster and sometimes look "softer",
@@ -107,7 +113,7 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
             break;
           }
           for (let k = 0; k < chain.length; k++) {
-             z = chain[k].apply(z, chain[k].params);
+             z = chain[k].apply(z, chain[k].params, initialZ);
           }
         }
 
