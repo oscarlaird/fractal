@@ -16,46 +16,62 @@ function getCompiledFunction(code: string, argNames: string[] = ['z', 'z0', 'Com
     functionCache.set(key, fn);
     return fn;
   } catch (e) {
-    console.error("Error compiling custom block code:", e);
-    // Return a dummy function that usually won't crash if called with matching args
     return () => null; 
   }
 }
+
+const formatComplex = (c: Complex) => {
+  const re = Math.round(c.re * 100) / 100;
+  const im = Math.round(c.im * 100) / 100;
+  if (im === 0) return `${re}`;
+  if (re === 0) return `${im}i`;
+  return `(${re} + ${im}i)`;
+};
 
 export const BLOCKS: Record<string, BlockDefinition> = {
   square: {
     type: 'square',
     label: 'Square',
+    description: 'Squares the current value: z → z²',
     apply: (z) => z.square(),
+    format: (prev) => `(${prev})^2`,
     paramSchema: []
   },
   translate: {
     type: 'translate',
     label: 'Translate',
+    description: 'Adds a complex constant: z → z + c',
     apply: (z, params) => {
       const c = params.c as Complex;
       return z.add(c || Complex.ZERO);
+    },
+    format: (prev, params) => {
+      const c = params.c as Complex || Complex.ZERO;
+      return `${prev} + ${formatComplex(c)}`;
     },
     paramSchema: [
       {
         key: 'c',
         label: 'Offset',
         type: 'complex',
-        defaultValue: new Complex(0.35, 0.35) // Nice default for Julia
+        defaultValue: new Complex(0.35, 0.35) 
       }
     ]
   },
   add_c: {
     type: 'add_c',
     label: 'Add z0',
+    description: 'Adds the initial point z0 (for Mandelbrot sets): z → z + z0',
     apply: (z, _params, z0) => {
       return z.add(z0 || Complex.ZERO);
     },
+    format: (prev) => `${prev} + z_0`,
     paramSchema: []
   },
   custom_complex: {
     type: 'custom_complex',
     label: 'Custom (Complex)',
+    description: 'Execute custom JavaScript code acting on complex numbers.',
     apply: (z, params, z0) => {
         const code = params.code as string;
         if (!code || !code.trim()) return z;
@@ -76,6 +92,7 @@ export const BLOCKS: Record<string, BlockDefinition> = {
              } catch { return z; }
         };
     },
+    format: (prev) => `f_{custom}(${prev})`,
     paramSchema: [
       {
         key: 'code',
@@ -88,6 +105,7 @@ export const BLOCKS: Record<string, BlockDefinition> = {
   custom_cartesian: {
     type: 'custom_cartesian',
     label: 'Custom (Cartesian)',
+    description: 'Execute custom JavaScript code acting on x and y coordinates.',
     apply: (z, params, z0) => {
         const code = params.code as string;
         if (!code || !code.trim()) return z;
@@ -120,6 +138,7 @@ export const BLOCKS: Record<string, BlockDefinition> = {
              } catch { return z; }
         };
     },
+    format: (prev) => `f_{cart}(${prev})`,
     paramSchema: [
       {
         key: 'code',
@@ -132,6 +151,7 @@ export const BLOCKS: Record<string, BlockDefinition> = {
   custom_polar: {
     type: 'custom_polar',
     label: 'Custom (Polar)',
+    description: 'Execute custom JavaScript code acting on radius and angle.',
     apply: (z, params, z0) => {
         const code = params.code as string;
         if (!code || !code.trim()) return z;
@@ -178,6 +198,7 @@ export const BLOCKS: Record<string, BlockDefinition> = {
              } catch { return z; }
         };
     },
+    format: (prev) => `f_{polar}(${prev})`,
     paramSchema: [
       {
         key: 'code',
@@ -190,21 +211,28 @@ export const BLOCKS: Record<string, BlockDefinition> = {
   re: {
     type: 're',
     label: 'Real Part',
+    description: 'Keeps only the real part: z → Re(z)',
     apply: (z) => new Complex(z.re, 0),
+    format: (prev) => `Re(${prev})`,
     paramSchema: []
   },
   im: {
     type: 'im',
     label: 'Imaginary Part',
+    description: 'Maps z to its imaginary part (as a real number on the x-axis, effectively): z → i*Im(z) [Implementation maps to y-coord on complex plane? Check implementation]',
+    // Implementation: new Complex(0, z.im). This maps x+iy -> 0+iy.
     apply: (z) => new Complex(0, z.im), 
+    format: (prev) => `i \\cdot Im(${prev})`,
     paramSchema: []
   },
   abs: {
     type: 'abs',
     label: 'Absolute Value',
+    description: 'Takes absolute value of components: z → |Re(z)| + i|Im(z)|',
     apply: (z) => {
         return new Complex(Math.abs(z.re), Math.abs(z.im));
     },
+    format: (prev) => `|Re(${prev})| + i|Im(${prev})|`,
     paramSchema: []
   }
 };

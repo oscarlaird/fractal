@@ -13,6 +13,9 @@ interface FractalCanvasProps {
 export const FractalCanvas: React.FC<FractalCanvasProps> = ({ blocks, width, height }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  // Make canvas square based on the smaller dimension
+  const canvasSize = Math.min(width, height);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -28,24 +31,22 @@ export const FractalCanvas: React.FC<FractalCanvasProps> = ({ blocks, width, hei
       return { apply: def.apply, params: b.params };
     });
 
-    const imageData = ctx.createImageData(width, height);
+    const imageData = ctx.createImageData(canvasSize, canvasSize);
     const data = imageData.data;
     const escapeSq = ESCAPE_RADIUS * ESCAPE_RADIUS;
 
-    const scale = width / (VIEW_RADIUS * 2); 
-    const offsetX = width / 2;
-    const offsetY = height / 2;
+    // Now the canvas is square, so we can use canvasSize for both dimensions
+    const scale = canvasSize / (VIEW_RADIUS * 2); 
+    const offsetX = canvasSize / 2;
+    const offsetY = canvasSize / 2;
 
-    for (let py = 0; py < height; py++) {
-      // Map pixel y to complex Im (y), note canvas y increases downwards, math y increases upwards
+    for (let py = 0; py < canvasSize; py++) {
       const y0 = -(py - offsetY) / scale;
       
-      for (let px = 0; px < width; px++) {
+      for (let px = 0; px < canvasSize; px++) {
         const x0 = (px - offsetX) / scale;
         
         let z = new Complex(x0, y0);
-        // We need the initial z (z0) for blocks like "add_c" (Mandelbrot)
-        // In this viewer, the initial z corresponds to the pixel coordinate.
         const initialZ = z;
 
         let escaped = false;
@@ -60,8 +61,8 @@ export const FractalCanvas: React.FC<FractalCanvasProps> = ({ blocks, width, hei
           }
         }
 
-        const index = (py * width + px) * 4;
-        const color = escaped ? 255 : 0; // White if escaped, Black if convergent
+        const index = (py * canvasSize + px) * 4;
+        const color = escaped ? 255 : 0; 
         data[index] = color;
         data[index + 1] = color;
         data[index + 2] = color;
@@ -70,18 +71,17 @@ export const FractalCanvas: React.FC<FractalCanvasProps> = ({ blocks, width, hei
     }
 
     ctx.putImageData(imageData, 0, 0);
-  }, [blocks, width, height]);
+  }, [blocks, canvasSize]);
 
-  // Handle resizing or responsive width if needed later
   return (
     <div className="fractal-viewer">
       <h3>Fractal Viewer</h3>
-      <div style={{ width: '100%', height: '100%', minHeight: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f0f0' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#e0e0e0', width: '100%', height: '100%' }}>
          <canvas 
             ref={canvasRef} 
-            width={width} 
-            height={height}
-            style={{ maxWidth: '100%', height: 'auto', border: '1px solid #ccc', background: 'white' }}
+            width={canvasSize} 
+            height={canvasSize}
+            style={{ display: 'block', border: 'none', background: 'white' }}
           />
       </div>
     </div>

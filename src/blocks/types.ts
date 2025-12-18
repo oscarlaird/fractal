@@ -22,7 +22,9 @@ export interface BlockParamDefinition {
 export interface BlockDefinition {
   type: string;
   label: string;
+  description?: string;
   apply: (z: Complex, params: BlockConfig, z0?: Complex) => Complex;
   prepare?: (params: BlockConfig) => (z: Complex, params: BlockConfig, z0?: Complex) => Complex;
+  format: (prev: string, params: BlockConfig) => string;
   paramSchema: BlockParamDefinition[];
 }

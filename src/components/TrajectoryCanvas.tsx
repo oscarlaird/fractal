@@ -15,10 +15,13 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [startPoint, setStartPoint] = useState<Complex | null>(null);
 
+  // Make canvas square based on the smaller dimension
+  const canvasSize = Math.min(width, height);
+
   // Coordinate conversion helpers
-  const scale = width / (VIEW_RADIUS * 2);
-  const offsetX = width / 2;
-  const offsetY = height / 2;
+  const scale = canvasSize / (VIEW_RADIUS * 2); 
+  const offsetX = canvasSize / 2;
+  const offsetY = canvasSize / 2;
 
   const toCanvas = (z: Complex) => {
     const x = z.re * scale + offsetX;
@@ -27,15 +30,6 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
   };
 
   const fromCanvas = (cx: number, cy: number) => {
-    // If the canvas is scaled via CSS, we need to account for that to get correct click coordinates relative to the drawing buffer
-    const canvas = canvasRef.current;
-    if (!canvas) return new Complex(0,0);
-    
-    // We already have the raw pixel coordinates from the event handler relative to the element size
-    // But we need to map them to the coordinate space of width/height props.
-    // However, we are passing the raw width/height to the canvas element so logical and physical pixels should match unless CSS scales it.
-    // Let's assume for now 1:1 mapping or handle it in click handler.
-    
     const re = (cx - offsetX) / scale;
     const im = -(cy - offsetY) / scale;
     return new Complex(re, im);
@@ -73,14 +67,10 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
     if (!ctx) return;
 
     // Clear
-    ctx.clearRect(0, 0, width, height);
+    ctx.clearRect(0, 0, canvasSize, canvasSize);
 
     // --- Render Faint Fractal Background ---
-    
-    // We'll use a lower resolution for the background to keep it performant if needed, 
-    // but doing 1:1 is usually fine for this canvas size on modern machines.
-    // Let's iterate every pixel.
-    const imageData = ctx.createImageData(width, height);
+    const imageData = ctx.createImageData(canvasSize, canvasSize);
     const data = imageData.data;
     const escapeSq = ESCAPE_RADIUS * ESCAPE_RADIUS;
     
@@ -93,20 +83,16 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
       return { apply: def.apply, params: b.params };
     });
 
-    for (let py = 0; py < height; py++) {
+    for (let py = 0; py < canvasSize; py++) {
       const y0 = -(py - offsetY) / scale;
-      for (let px = 0; px < width; px++) {
+      for (let px = 0; px < canvasSize; px++) {
         const x0 = (px - offsetX) / scale;
         
         let z = new Complex(x0, y0);
-        // We need the initial z (z0) for blocks like "add_c" (Mandelbrot)
         const initialZ = z; 
         
         let escaped = false;
 
-        // Using fewer iterations for background "preview" can be faster and sometimes look "softer",
-        // but let's stick to consistent logic. Maybe check fewer iterations to save time?
-        // Let's use same MAX_ITERATIONS.
         for (let i = 0; i < MAX_ITERATIONS; i++) {
           if (z.magnitudeSquared() > escapeSq) {
             escaped = true;
@@ -117,7 +103,7 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
           }
         }
 
-        const index = (py * width + px) * 4;
+        const index = (py * canvasSize + px) * 4;
         
         if (escaped) {
           // White background
@@ -136,14 +122,13 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
     }
     ctx.putImageData(imageData, 0, 0);
 
-
     // Draw axes (overlay on top of background)
     ctx.beginPath();
     ctx.strokeStyle = '#ccc';
     ctx.moveTo(0, offsetY);
-    ctx.lineTo(width, offsetY);
+    ctx.lineTo(canvasSize, offsetY);
     ctx.moveTo(offsetX, 0);
-    ctx.lineTo(offsetX, height);
+    ctx.lineTo(offsetX, canvasSize);
     ctx.stroke();
 
     // Draw unit circle (reference)
@@ -193,7 +178,7 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
       }
     });
 
-  }, [blocks, width, height, startPoint]);
+  }, [blocks, canvasSize, startPoint, scale, offsetX, offsetY]);
 
   const handleClick = (e: MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -213,17 +198,17 @@ export const TrajectoryCanvas: React.FC<TrajectoryCanvasProps> = ({ blocks, widt
 
   return (
     <div className="trajectory-viewer">
-      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '10px'}}>
+      <div className="trajectory-header">
         <h3>Trajectory Viewer</h3>
         <span style={{fontSize: '0.8rem', color: '#666'}}>Click to trace a point</span>
       </div>
-      <div style={{ width: '100%', height: '100%', minHeight: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f0f0' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#e0e0e0', width: '100%', height: '100%' }}>
         <canvas
           ref={canvasRef}
-          width={width}
-          height={height}
+          width={canvasSize}
+          height={canvasSize}
           onClick={handleClick}
-          style={{ maxWidth: '100%', height: 'auto', border: '1px solid #ccc', background: 'white', cursor: 'crosshair' }}
+          style={{ display: 'block', border: 'none', background: 'white', cursor: 'crosshair' }}
         />
       </div>
     </div>
